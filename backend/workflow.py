@@ -107,6 +107,30 @@ ECOSYSTEM_KEYWORDS = {
 }
 
 _REPO_RE = re.compile(r"\b([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)\b")
+_PACKAGE_TOKEN_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{1,63}$")
+
+INVALID_TARGET_HINT = (
+    "Please enter a package or repository name "
+    "(e.g., fastapi/fastapi, lodash/lodash, or django/django)."
+)
+
+# Common English stopwords, greetings, filler verbs, and audit command words
+_NON_PACKAGE_WORDS = {
+    "a", "about", "advisories", "advisory", "all", "an", "and", "anything", "app",
+    "application", "apps", "are", "audit", "be", "best", "build", "but", "by", "can",
+    "chain", "check", "community", "could", "create", "cve", "cves", "demo", "develop",
+    "digital", "do", "does", "ecommerce", "everything", "for", "from", "full", "get",
+    "give", "good", "has", "have", "hello", "help", "hey", "hi", "how", "i", "in",
+    "info", "into", "is", "it", "its", "joke", "just", "latest", "like", "make", "me",
+    "more", "my", "need", "new", "news", "no", "not", "of", "ok", "okay", "on", "open",
+    "or", "our", "package", "packages", "platform", "please", "posture", "project",
+    "pulse", "release", "repo", "repository", "scan", "security", "shop", "should",
+    "show", "simple", "site", "some", "something", "source", "stack", "store", "supply",
+    "tell", "test", "testing", "thank", "thanks", "that", "the", "this", "to", "tool",
+    "tools", "use", "using", "vulnerabilities", "vulnerability", "want", "was", "we",
+    "web", "website", "were", "what", "when", "where", "who", "why", "with", "work",
+    "working", "would", "yes", "you", "your",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,9 +141,13 @@ class AuditTarget:
     ecosystem: str
 
 
-def parse_audit_target(query: str) -> AuditTarget:
-    """Extract GitHub owner/repo, package name, and OSV ecosystem from free text."""
+def parse_audit_target(query: str) -> AuditTarget | None:
+    """Extract GitHub owner/repo, package name, and OSV ecosystem from free text.
+
+    Returns None when the input looks like casual prose rather than a package or repo.
+    """
     lower = query.lower()
+    explicit_eco = any(re.search(rf"\b{re.escape(k)}\b", lower) for k in ECOSYSTEM_KEYWORDS)
 
     ecosystem = "PyPI"
     for keyword, canonical in ECOSYSTEM_KEYWORDS.items():
@@ -127,23 +155,20 @@ def parse_audit_target(query: str) -> AuditTarget:
             ecosystem = canonical
             break
 
+    # 1. Explicit owner/repo pattern (ignore http/https URL prefixes)
     repo_match = _REPO_RE.search(query)
     if repo_match:
         owner, repo = repo_match.group(1), repo_match.group(2)
-        if owner.lower() in {"http", "https"}:
-            repo_match = None
-        else:
+        if owner.lower() not in {"http", "https"}:
             pkg = repo[:-3] if repo.endswith(".js") else repo
-            if pkg.lower() in KNOWN_TARGETS and not any(
-                re.search(rf"\b{re.escape(k)}\b", lower) for k in ECOSYSTEM_KEYWORDS
-            ):
+            if pkg.lower() in KNOWN_TARGETS and not explicit_eco:
                 ecosystem = KNOWN_TARGETS[pkg.lower()][3]
             return AuditTarget(owner=owner, repo=repo, package=pkg, ecosystem=ecosystem)
 
+    # 2. Known framework / package shorthand
     for token, mapping in KNOWN_TARGETS.items():
         if re.search(rf"\b{re.escape(token)}\b", lower):
             owner, repo, pkg, default_eco = mapping
-            explicit_eco = any(re.search(rf"\b{re.escape(k)}\b", lower) for k in ECOSYSTEM_KEYWORDS)
             return AuditTarget(
                 owner=owner,
                 repo=repo,
@@ -151,13 +176,27 @@ def parse_audit_target(query: str) -> AuditTarget:
                 ecosystem=ecosystem if explicit_eco else default_eco,
             )
 
-    cleaned = re.sub(
-        r"\b(audit|check|scan|security|supply|chain|for|of|in|and|vulnerabilities|cve|cves|repo|package|open|source|posture|news|advisories|pulse|community|release|latest)\b",
-        " ",
-        lower,
-    )
-    tokens = [t.strip("()[].,:;") for t in cleaned.split() if len(t.strip("()[].,:;")) >= 2]
-    name = tokens[0] if tokens else "fastapi"
+    # 3. Remaining non-stopword package-like tokens (strip ecosystem words too)
+    eco_words = set(ECOSYSTEM_KEYWORDS.keys())
+    raw_tokens = [t.strip("()[].,:;!?\"'") for t in lower.split()]
+    candidates = [
+        t
+        for t in raw_tokens
+        if t
+        and t not in _NON_PACKAGE_WORDS
+        and t not in eco_words
+        and _PACKAGE_TOKEN_RE.match(t)
+        and not t.isdigit()
+    ]
+
+    if not candidates:
+        return None
+
+    # Require a single package-like identifier (or an explicit ecosystem keyword)
+    if not explicit_eco and len(candidates) != 1:
+        return None
+
+    name = candidates[0]
     return AuditTarget(owner=name, repo=name, package=name, ecosystem=ecosystem)
 
 
@@ -567,6 +606,50 @@ async def run_multi_service_workflow(
     target = parse_audit_target(request.query)
     trace: list[TraceStep] = []
     warnings: list[str] = []
+
+    if target is None:
+        total_ms = round((time.perf_counter() - started_at) * 1000, 2)
+        trace.append(
+            TraceStep(
+                step_index=1,
+                stage="fallback",
+                tool="target_parser",
+                endpoint="internal://target-validation",
+                service="orchestrator",
+                status="skipped",
+                latency_ms=total_ms,
+                attempt_count=1,
+                summary="Skipped external API calls because input did not identify a package or repository.",
+                data_preview={
+                    "examples": [
+                        "fastapi/fastapi (PyPI)",
+                        "lodash/lodash (npm)",
+                        "django/django (PyPI)",
+                    ]
+                },
+            )
+        )
+        return WorkflowResponse(
+            request_id=request_id,
+            query=request.query,
+            status="error",
+            used_fallback=False,
+            discovered_routes=[],
+            trace=trace,
+            result={
+                "mode": "invalid_target",
+                "message": INVALID_TARGET_HINT,
+                "examples": [
+                    "fastapi/fastapi (PyPI)",
+                    "lodash/lodash (npm)",
+                    "django/django (PyPI)",
+                ],
+                "received_query": request.query,
+            },
+            summary=INVALID_TARGET_HINT,
+            warnings=["Input did not match a repository (owner/repo) or valid package name."],
+            total_latency_ms=total_ms,
+        )
 
     if not mcp.is_configured:
         return _build_config_fallback(

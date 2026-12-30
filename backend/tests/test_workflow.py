@@ -98,10 +98,52 @@ def test_empty_and_whitespace_query_rejected() -> None:
 
 def test_parse_audit_target_extracts_owner_repo_and_ecosystem() -> None:
     t1 = parse_audit_target("Audit lodash/lodash (npm) vulnerabilities")
+    assert t1 is not None
     assert (t1.owner, t1.repo, t1.package, t1.ecosystem) == ("lodash", "lodash", "lodash", "npm")
 
     t2 = parse_audit_target("check django security posture")
+    assert t2 is not None
     assert (t2.owner, t2.repo, t2.package, t2.ecosystem) == ("django", "django", "django", "PyPI")
+
+    t3 = parse_audit_target("audit httpx")
+    assert t3 is not None
+    assert (t3.owner, t3.repo, t3.package, t3.ecosystem) == ("httpx", "httpx", "httpx", "PyPI")
+
+    t4 = parse_audit_target("scan chalk npm package")
+    assert t4 is not None
+    assert (t4.owner, t4.repo, t4.package, t4.ecosystem) == ("chalk", "chalk", "chalk", "npm")
+
+
+def test_casual_non_package_sentence_rejected_without_api_calls() -> None:
+    assert parse_audit_target("i want working app for my digital store") is None
+    assert parse_audit_target("hello") is None
+    assert parse_audit_target("build me a website") is None
+
+    called = {"count": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        called["count"] += 1
+        return _mcp_result({"routes": []})
+
+    mcp = ProduckMCPClient(
+        api_key="test-key-999999",
+        retry_base_delay=0.0,
+        transport=httpx.MockTransport(handler),
+    )
+    res = asyncio.run(
+        run_multi_service_workflow(
+            WorkflowRequest(query="i want working app for my digital store"),
+            client=mcp,
+        )
+    )
+    assert called["count"] == 0
+    assert res.status == "error"
+    assert res.used_fallback is False
+    assert res.result["mode"] == "invalid_target"
+    assert "fastapi/fastapi" in res.summary
+    assert "lodash/lodash" in res.summary
+    assert "django/django" in res.summary
+    assert res.trace[0].tool == "target_parser"
 
 
 def test_secret_sanitization_redacts_tokens_and_headers() -> None:
