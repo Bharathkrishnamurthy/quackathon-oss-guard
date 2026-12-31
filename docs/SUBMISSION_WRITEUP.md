@@ -1,7 +1,11 @@
 # Quackathon Submission Write-Up
 
 ## Project Name
-**OSS Supply-Chain & Security Brief** (`quackathon-app`)
+**OSS Supply-Chain & Security Brief** (`quackathon-oss-guard`)
+
+## Links
+- **Public GitHub Repo:** https://github.com/Bharathkrishnamurthy/quackathon-oss-guard
+- **Demo Video (< 3 min):** https://youtube.com/shorts/ziDnNaajCKk
 
 ## The Problem
 Evaluating whether an open-source dependency is safe to adopt normally forces developers to bounce across GitHub (health & license), OSV (known CVEs), security blogs/search (recent advisories & workarounds), and Hacker News (community sentiment). That fragmentation wastes time and makes risks easy to miss before upgrading or shipping.

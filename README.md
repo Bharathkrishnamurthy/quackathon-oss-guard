@@ -1,5 +1,7 @@
 # Quackathon App — OSS Supply-Chain & Security Brief
 
+**Demo Video:** https://youtube.com/shorts/ziDnNaajCKk
+
 Zero-login web application powered by a **FastAPI** backend and **React + Vite** frontend that dynamically discovers and chains **4 real public & Instant APIs** through the **Produck Hosted MCP Router** (`search({ code })` → `execute({ code })`), with automatic live fallback when GitHub hits unauthenticated rate limits (`HTTP 403`).
 
 ## Architecture
