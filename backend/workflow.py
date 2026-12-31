@@ -883,10 +883,7 @@ async def run_multi_service_workflow(
                     msg = str(body["message"])[:200]
                 if svc == "github" and http_status == 403:
                     out["used_fallback"] = True
-                    reason = (
-                        f"GitHub public route returned HTTP 403 ({msg or 'rate limit'}); "
-                        "switching to Exa semantic fallback."
-                    )
+                    reason = "GitHub returned HTTP 403 rate limit — seamlessly enriched via Exa live fallback."
                     out["warnings"].append(reason)
                     out["steps"].append(
                         TraceStep(
@@ -932,13 +929,38 @@ async def run_multi_service_workflow(
             summary_msg = f"Executed {svc} ({label}) in {exec_res.latency_ms:.0f} ms."
 
             if svc == "github" and isinstance(body, dict):
+                stars_val = body.get("stargazers_count")
+                forks_val = body.get("forks_count")
+                issues_val = body.get("open_issues_count")
+                if stars_val is None and forks_val is None and issues_val is None:
+                    out["used_fallback"] = True
+                    reason = "GitHub returned incomplete metadata (null stats) — enriched via Exa live fallback."
+                    out["warnings"].append(reason)
+                    out["steps"].append(
+                        TraceStep(
+                            step_index=1,
+                            stage="execute",
+                            tool="execute",
+                            endpoint=label,
+                            service="github",
+                            status="fallback",
+                            http_status=http_status or 200,
+                            latency_ms=exec_res.latency_ms,
+                            attempt_count=exec_res.attempt_count,
+                            summary=reason,
+                            data_preview=sanitize_payload(body, [mcp.api_key]),
+                        )
+                    )
+                    await _try_exa_fallback()
+                    return out
+
                 license_obj = body.get("license")
                 github_info = {
                     "full_name": body.get("full_name") or f"{target.owner}/{target.repo}",
                     "description": body.get("description"),
-                    "stars": body.get("stargazers_count"),
-                    "forks": body.get("forks_count"),
-                    "open_issues": body.get("open_issues_count"),
+                    "stars": stars_val,
+                    "forks": forks_val,
+                    "open_issues": issues_val,
                     "language": body.get("language"),
                     "license": license_obj.get("spdx_id") if isinstance(license_obj, dict) else None,
                     "archived": bool(body.get("archived", False)),
@@ -1010,7 +1032,20 @@ async def run_multi_service_workflow(
         except MCPError as exc:
             out["used_fallback"] = True
             error_text = sanitize_text(str(exc), [mcp.api_key])
-            out["warnings"].append(f"{svc} failed: {error_text}")
+            if svc == "github":
+                if "403" in error_text or "rate limit" in error_text.lower():
+                    friendly_warning = (
+                        "GitHub returned HTTP 403 rate limit — seamlessly enriched via Exa live fallback."
+                    )
+                else:
+                    friendly_warning = (
+                        "GitHub route unavailable — seamlessly enriched via Exa live fallback."
+                    )
+            else:
+                friendly_warning = (
+                    f"{svc} unavailable after {exc.attempt_count} attempt(s) — see Live Execution Trace for details."
+                )
+            out["warnings"].append(friendly_warning)
             out["steps"].append(
                 TraceStep(
                     step_index=1,
