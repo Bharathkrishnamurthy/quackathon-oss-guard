@@ -15,7 +15,12 @@ from backend.mcp_client import (
     sanitize_text,
 )
 from backend.schemas import WorkflowRequest
-from backend.workflow import parse_audit_target, run_multi_service_workflow
+from backend.workflow import (
+    benchmark_cold_vs_replay,
+    clear_replay_cache,
+    parse_audit_target,
+    run_multi_service_workflow,
+)
 
 
 def _mcp_result(result_value: object, status_code: int = 200) -> httpx.Response:
@@ -349,3 +354,90 @@ def test_github_403_triggers_live_exa_fallback() -> None:
     assert "exa" in res.result["services_succeeded"]
     assert res.result["scorecard"]["repo_fallback_sources"][0]["title"] == "Overview · fastapi/fastapi · GitHub"
     assert any(s.service == "exa" and s.stage == "fallback" for s in res.trace)
+
+
+def test_replay_skips_search_and_reports_speedup() -> None:
+    clear_replay_cache()
+    calls = {"search": 0, "execute": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode())
+        tool = body["params"]["name"]
+        calls[tool] += 1
+        code = body["params"]["arguments"]["code"]
+        if tool == "search":
+            return _mcp_result(_sample_routes())
+        if "github:get:/repos/" in code:
+            return _mcp_result({"status": 200, "latency_ms": 20, "body": {"full_name": "fastapi/fastapi", "stargazers_count": 85000, "license": {"spdx_id": "MIT"}}})
+        if "osv:post:/v1/query" in code:
+            return _mcp_result({"status": 200, "latency_ms": 15, "body": {"vulns": []}})
+        if "tavily:post:/search" in code:
+            return _mcp_result({"status": 200, "latency_ms": 15, "body": {"results": []}})
+        return _mcp_result({"status": 200, "latency_ms": 15, "body": {"matched": False, "stories": []}})
+
+    mcp = ProduckMCPClient(
+        api_key="test-key-999999",
+        max_retries=1,
+        retry_base_delay=0.0,
+        transport=httpx.MockTransport(handler),
+    )
+
+    cold = asyncio.run(
+        run_multi_service_workflow(
+            WorkflowRequest(query="Audit fastapi/fastapi (PyPI)", run_mode="cold"),
+            client=mcp,
+        )
+    )
+    assert cold.replay_stats is not None
+    assert cold.replay_stats.run_mode == "cold"
+    assert cold.replay_stats.search_calls == 1
+    assert calls["search"] == 1
+
+    replay = asyncio.run(
+        run_multi_service_workflow(
+            WorkflowRequest(query="Audit django/django (PyPI)", run_mode="replay"),
+            client=mcp,
+        )
+    )
+    assert replay.replay_stats is not None
+    assert replay.replay_stats.run_mode == "replay"
+    assert replay.replay_stats.discovery_skipped is True
+    assert replay.replay_stats.search_calls == 0
+    assert calls["search"] == 1  # No extra search() call!
+    assert replay.trace[0].tool == "replay_cache"
+
+
+def test_benchmark_cold_vs_replay_proof() -> None:
+    clear_replay_cache()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode())
+        tool = body["params"]["name"]
+        code = body["params"]["arguments"]["code"]
+        if tool == "search":
+            return _mcp_result(_sample_routes())
+        if "github:get:/repos/" in code:
+            return _mcp_result({"status": 200, "latency_ms": 10, "body": {"full_name": "fastapi/fastapi", "stargazers_count": 85000}})
+        if "osv:post:/v1/query" in code:
+            return _mcp_result({"status": 200, "latency_ms": 10, "body": {"vulns": []}})
+        if "tavily:post:/search" in code:
+            return _mcp_result({"status": 200, "latency_ms": 10, "body": {"results": []}})
+        return _mcp_result({"status": 200, "latency_ms": 10, "body": {"matched": False, "stories": []}})
+
+    mcp = ProduckMCPClient(
+        api_key="test-key-999999",
+        max_retries=1,
+        retry_base_delay=0.0,
+        transport=httpx.MockTransport(handler),
+    )
+    bench = asyncio.run(
+        benchmark_cold_vs_replay(
+            WorkflowRequest(query="Audit fastapi/fastapi (PyPI)"),
+            client=mcp,
+        )
+    )
+    assert bench.search_calls_cold == 1
+    assert bench.search_calls_replay == 0
+    assert bench.cold.replay_stats is not None and bench.cold.replay_stats.run_mode == "cold"
+    assert bench.replay.replay_stats is not None and bench.replay.replay_stats.run_mode == "replay"
+    assert "search()" in bench.summary

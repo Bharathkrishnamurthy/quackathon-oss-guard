@@ -9,8 +9,18 @@ from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.mcp_client import ProduckMCPClient
-from backend.schemas import HealthResponse, SamplePrompt, WorkflowRequest, WorkflowResponse
-from backend.workflow import SAMPLE_PROMPTS, run_multi_service_workflow
+from backend.schemas import (
+    BenchmarkResponse,
+    HealthResponse,
+    SamplePrompt,
+    WorkflowRequest,
+    WorkflowResponse,
+)
+from backend.workflow import (
+    SAMPLE_PROMPTS,
+    benchmark_cold_vs_replay,
+    run_multi_service_workflow,
+)
 
 load_dotenv()
 
@@ -60,11 +70,23 @@ async def list_sample_prompts() -> list[SamplePrompt]:
 
 @app.post("/api/run-workflow", response_model=WorkflowResponse, tags=["workflow"])
 async def run_workflow_endpoint(payload: WorkflowRequest) -> WorkflowResponse:
-    """Discover routes via MCP search() and execute a chained multi-API workflow."""
+    """Discover routes via MCP search() (or replay verified cache) and execute concurrently."""
     try:
         return await run_multi_service_workflow(payload)
     except Exception:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Unexpected orchestration failure while running the multi-service workflow.",
+        ) from None
+
+
+@app.post("/api/benchmark", response_model=BenchmarkResponse, tags=["workflow"])
+async def benchmark_endpoint(payload: WorkflowRequest) -> BenchmarkResponse:
+    """Run a live Cold Run followed by a Produck Replay and return measured speedup proof."""
+    try:
+        return await benchmark_cold_vs_replay(payload)
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Unexpected failure while running the Cold vs Replay benchmark.",
         ) from None

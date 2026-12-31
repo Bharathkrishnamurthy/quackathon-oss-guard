@@ -24,6 +24,10 @@ class WorkflowRequest(BaseModel):
         le=5,
         description="Maximum number of distinct API services to chain.",
     )
+    run_mode: Literal["auto", "cold", "replay"] = Field(
+        default="auto",
+        description="auto reuses verified routes when cached; cold forces search(); replay skips search() using cached routeIds.",
+    )
 
     @field_validator("query")
     @classmethod
@@ -70,6 +74,21 @@ class TraceStep(BaseModel):
     error: str | None = Field(default=None)
 
 
+class ReplayStats(BaseModel):
+    """Measured comparison of a Produck Replay run against a real Cold Run baseline."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    run_mode: Literal["cold", "replay"]
+    discovery_skipped: bool = False
+    search_calls: int = Field(..., ge=0)
+    discovery_ms: float = Field(default=0.0, ge=0.0)
+    cold_baseline_ms: float | None = Field(default=None, ge=0.0)
+    time_saved_ms: float | None = Field(default=None)
+    speedup_pct: float | None = Field(default=None)
+    speedup_ratio: float | None = Field(default=None)
+
+
 class WorkflowResponse(BaseModel):
     """Complete structured output returned by POST /api/run-workflow."""
 
@@ -85,6 +104,26 @@ class WorkflowResponse(BaseModel):
     summary: str
     warnings: list[str] = Field(default_factory=list)
     total_latency_ms: float = Field(..., ge=0.0)
+    replay_stats: ReplayStats | None = Field(default=None)
+
+
+class BenchmarkResponse(BaseModel):
+    """Side-by-side live Cold Run vs Produck Replay proof benchmark."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    query: str
+    cold_total_ms: float = Field(..., ge=0.0)
+    cold_discovery_ms: float = Field(..., ge=0.0)
+    replay_total_ms: float = Field(..., ge=0.0)
+    time_saved_ms: float
+    speedup_pct: float
+    speedup_ratio: float
+    search_calls_cold: int = 1
+    search_calls_replay: int = 0
+    summary: str
+    cold: WorkflowResponse
+    replay: WorkflowResponse
 
 
 class HealthResponse(BaseModel):

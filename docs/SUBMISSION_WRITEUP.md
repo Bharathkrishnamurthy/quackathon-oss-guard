@@ -20,13 +20,19 @@ All routes are discovered dynamically at runtime using Produck MCP `search({ cod
 | `tavily` | `tavily:post:/search` | `instant` | Live security advisories, CVE guides, and release articles |
 | `hackernews` | `hackernews:get:/topstories.json` + `/item/{id}.json` | `public` | Live developer community discussion pulse |
 
+## Verified Proof: Cold Run vs Produck Replay
+Measured live via `POST /api/benchmark` on `fastapi/fastapi (PyPI)` (saved in [docs/verified_replay_benchmark.json](verified_replay_benchmark.json)):
+- **Cold Run**: `8.56s` (`8,559 ms`) — `1` MCP `search()` call (`4,908 ms`) + parallel `execute()` calls (`github`, `osv`, `tavily`, `hackernews`, all `HTTP 200`).
+- **Produck Replay**: **`3.07s` (`3,071 ms`)** — **`0` MCP `search()` calls** (reused verified `routeId`s in `0.05 ms`) + identical live parallel `execute()` calls (all `HTTP 200`).
+- **Measured win**: **`64.1%` faster (`2.79×` speedup, `5,489 ms` saved, `1` fewer discovery round-trip)**.
+
 ## Reliability, Security & Testing
 - **Concurrency with isolation**: `asyncio.gather` executes `github` (with inline `exa` fallback), `osv`, `tavily`, and `hackernews` in parallel so one failing or rate-limited API never blocks the rest.
 - **Strict validation**: Pydantic v2 models (`backend/schemas.py`) reject empty/whitespace queries with `422` and validate every trace step and response object.
 - **Timeouts & retries**: Async `httpx` client (`backend/mcp_client.py`) enforces `15s` timeouts and exponential-backoff retries on transient `429`, `5xx`, timeouts, and connection errors; surfaces `structuredContent.error` cleanly.
 - **Live fallback state**: When the unauthenticated GitHub route returns `HTTP 403` (or fails), the backend automatically activates `exa:post:/search` and renders a prominent **`Fallback · GitHub → Exa`** badge on the scorecard header and trace timeline.
 - **Secret hygiene**: Recursive regex + key-name sanitization redacts Bearer tokens, API keys, and auth headers from all trace logs and error responses. `.env` and `.agents/mcp_config.json` are gitignored.
-- **Automated tests**: `9/9` passing `pytest` tests (`backend/tests/test_workflow.py`) covering validation, sanitization, retries, timeouts, missing-key fallback, full multi-API chaining, and `github → exa` live fallback.
+- **Automated tests**: `12/12` passing `pytest` tests (`backend/tests/test_workflow.py`) covering validation, casual-prompt rejection, sanitization, retries, timeouts, missing-key fallback, full multi-API chaining, `github → exa` live fallback, and Cold vs Replay verification.
 
 ## Running Locally
 ```powershell

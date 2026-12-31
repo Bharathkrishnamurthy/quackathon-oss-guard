@@ -1,0 +1,911 @@
+﻿{
+    "query":  "fastapi/fastapi (PyPI)",
+    "cold_total_ms":  8559.27,
+    "cold_discovery_ms":  4907.78,
+    "replay_total_ms":  3070.7,
+    "time_saved_ms":  5488.57,
+    "speedup_pct":  64.1,
+    "speedup_ratio":  2.79,
+    "search_calls_cold":  1,
+    "search_calls_replay":  0,
+    "summary":  "Produck Replay beat Cold Run by 64.1% (2.79x faster, saving 5489 ms and 1 MCP search() call).",
+    "cold":  {
+                 "request_id":  "oss-8d9ca07b",
+                 "query":  "fastapi/fastapi (PyPI)",
+                 "status":  "ok",
+                 "used_fallback":  false,
+                 "discovered_routes":  [
+                                           {
+                                               "route_id":  "github:get:/repos/{owner}/{repo}",
+                                               "service":  "github",
+                                               "method":  "GET",
+                                               "path":  "/repos/{owner}/{repo}",
+                                               "auth_status":  "public",
+                                               "description":  "Get a repository",
+                                               "params_schema":  {
+                                                                     "description":  "The `parent` and `source` objects are present when the repository is a fork. `parent` is the repository this repository was forked from, `source` is the ultimate source for the network. When present and non-empty, `temp_clone_token` is a te",
+                                                                     "requiredParams":  [
+                                                                                            "[TRUNCATED]",
+                                                                                            "[TRUNCATED]"
+                                                                                        ],
+                                                                     "response":  {
+                                                                                      "type":  "[TRUNCATED]",
+                                                                                      "required":  "[TRUNCATED]",
+                                                                                      "properties":  "[TRUNCATED]"
+                                                                                  }
+                                                                 }
+                                           },
+                                           {
+                                               "route_id":  "osv:post:/v1/query",
+                                               "service":  "osv",
+                                               "method":  "POST",
+                                               "path":  "/v1/query",
+                                               "auth_status":  "public",
+                                               "description":  "Query vulnerabilities for a package or commit",
+                                               "params_schema":  {
+                                                                     "description":  "Query vulnerabilities for a project at a given commit hash or for a specific package and version. Returns matching OSV vulnerability records.",
+                                                                     "requiredParams":  [
+
+                                                                                        ],
+                                                                     "requestBody":  {
+                                                                                         "type":  "[TRUNCATED]",
+                                                                                         "properties":  "[TRUNCATED]"
+                                                                                     },
+                                                                     "response":  {
+                                                                                      "type":  "[TRUNCATED]",
+                                                                                      "properties":  "[TRUNCATED]"
+                                                                                  }
+                                                                 }
+                                           },
+                                           {
+                                               "route_id":  "tavily:post:/search",
+                                               "service":  "tavily",
+                                               "method":  "POST",
+                                               "path":  "/search",
+                                               "auth_status":  "instant",
+                                               "description":  "Search for data based on a query",
+                                               "params_schema":  {
+                                                                     "description":  "Execute a search query using Tavily Search.",
+                                                                     "requiredParams":  [
+
+                                                                                        ],
+                                                                     "requestBody":  {
+                                                                                         "type":  "[TRUNCATED]",
+                                                                                         "required":  "[TRUNCATED]",
+                                                                                         "properties":  "[TRUNCATED]"
+                                                                                     },
+                                                                     "response":  {
+                                                                                      "type":  "[TRUNCATED]",
+                                                                                      "required":  "[TRUNCATED]",
+                                                                                      "properties":  "[TRUNCATED]"
+                                                                                  }
+                                                                 }
+                                           },
+                                           {
+                                               "route_id":  "exa:post:/search",
+                                               "service":  "exa",
+                                               "method":  "POST",
+                                               "path":  "/search",
+                                               "auth_status":  "instant",
+                                               "description":  "Search",
+                                               "params_schema":  {
+                                                                     "requiredParams":  [
+
+                                                                                        ],
+                                                                     "requestBody":  {
+                                                                                         "type":  "[TRUNCATED]",
+                                                                                         "required":  "[TRUNCATED]",
+                                                                                         "properties":  "[TRUNCATED]"
+                                                                                     },
+                                                                     "response":  {
+                                                                                      "oneOf":  "[TRUNCATED]"
+                                                                                  }
+                                                                 }
+                                           },
+                                           {
+                                               "route_id":  "hackernews:get:/topstories.json",
+                                               "service":  "hackernews",
+                                               "method":  "GET",
+                                               "path":  "/topstories.json",
+                                               "auth_status":  "public",
+                                               "description":  "Get up to 500 top stories",
+                                               "params_schema":  {
+                                                                     "description":  "Example: https://hacker-news.firebaseio.com/v0/topstories.json?print=pretty",
+                                                                     "requiredParams":  [
+
+                                                                                        ],
+                                                                     "response":  {
+                                                                                      "format":  "[TRUNCATED]"
+                                                                                  }
+                                                                 }
+                                           }
+                                       ],
+                 "trace":  [
+                               {
+                                   "step_index":  1,
+                                   "stage":  "search",
+                                   "tool":  "search",
+                                   "endpoint":  "https://agentic.tryproduck.com/mcp",
+                                   "service":  "produck-mcp",
+                                   "status":  "ok",
+                                   "http_status":  200,
+                                   "latency_ms":  4907.78,
+                                   "attempt_count":  1,
+                                   "summary":  "Cold Run: discovered 5 live route(s) for fastapi/fastapi (PyPI).",
+                                   "data_preview":  [
+                                                        {
+                                                            "service":  "github",
+                                                            "routeId":  "github:get:/repos/{owner}/{repo}",
+                                                            "method":  "GET",
+                                                            "auth_status":  "public"
+                                                        },
+                                                        {
+                                                            "service":  "osv",
+                                                            "routeId":  "osv:post:/v1/query",
+                                                            "method":  "POST",
+                                                            "auth_status":  "public"
+                                                        },
+                                                        {
+                                                            "service":  "tavily",
+                                                            "routeId":  "tavily:post:/search",
+                                                            "method":  "POST",
+                                                            "auth_status":  "instant"
+                                                        },
+                                                        {
+                                                            "service":  "exa",
+                                                            "routeId":  "exa:post:/search",
+                                                            "method":  "POST",
+                                                            "auth_status":  "instant"
+                                                        },
+                                                        {
+                                                            "service":  "hackernews",
+                                                            "routeId":  "hackernews:get:/topstories.json",
+                                                            "method":  "GET",
+                                                            "auth_status":  "public"
+                                                        }
+                                                    ],
+                                   "error":  null
+                               },
+                               {
+                                   "step_index":  2,
+                                   "stage":  "execute",
+                                   "tool":  "execute",
+                                   "endpoint":  "github:get:/repos/{owner}/{repo}",
+                                   "service":  "github",
+                                   "status":  "ok",
+                                   "http_status":  200,
+                                   "latency_ms":  2042.53,
+                                   "attempt_count":  1,
+                                   "summary":  "Fetched GitHub repo fastapi/fastapi (0 stars, no license).",
+                                   "data_preview":  {
+                                                        "full_name":  "fastapi/fastapi",
+                                                        "description":  "FastAPI framework, high performance, easy to learn, fast to code, ready for production",
+                                                        "stars":  null,
+                                                        "forks":  null,
+                                                        "open_issues":  null,
+                                                        "language":  null,
+                                                        "license":  null,
+                                                        "archived":  false,
+                                                        "pushed_at":  null,
+                                                        "html_url":  "https://github.com/fastapi/fastapi"
+                                                    },
+                                   "error":  null
+                               },
+                               {
+                                   "step_index":  3,
+                                   "stage":  "execute",
+                                   "tool":  "execute",
+                                   "endpoint":  "osv:post:/v1/query",
+                                   "service":  "osv",
+                                   "status":  "ok",
+                                   "http_status":  200,
+                                   "latency_ms":  1725.35,
+                                   "attempt_count":  1,
+                                   "summary":  "OSV returned 3 advisory record(s) for fastapi (PyPI).",
+                                   "data_preview":  {
+                                                        "total_vulns":  3,
+                                                        "sample":  [
+                                                                       {
+                                                                           "id":  "GHSA-8h2j-cgx8-6xv7",
+                                                                           "summary":  "Cross-Site Request Forgery (CSRF) in FastAPI",
+                                                                           "severity":  "[TRUNCATED]",
+                                                                           "modified":  "2026-07-08T06:28:18.554408310Z",
+                                                                           "fixed_in":  [
+
+                                                                                        ]
+                                                                       },
+                                                                       {
+                                                                           "id":  "PYSEC-2021-100",
+                                                                           "summary":  "FastAPI is a web framework for building APIs with Python 3.6+ based on standard Python type hints. FastAPI versions lower than 0.65.2 that used cookies for authentication in path o",
+                                                                           "severity":  "UNKNOWN",
+                                                                           "modified":  "2023-11-08T04:05:56.616377Z",
+                                                                           "fixed_in":  [
+
+                                                                                        ]
+                                                                       },
+                                                                       {
+                                                                           "id":  "PYSEC-2024-38",
+                                                                           "summary":  "FastAPI is a web framework for building APIs with Python 3.8+ based on standard Python type hints. When using form data, `python-multipart` uses a Regular Expression to parse the H",
+                                                                           "severity":  "UNKNOWN",
+                                                                           "modified":  "2026-07-07T17:56:49.144644089Z",
+                                                                           "fixed_in":  [
+
+                                                                                        ]
+                                                                       }
+                                                                   ]
+                                                    },
+                                   "error":  null
+                               },
+                               {
+                                   "step_index":  4,
+                                   "stage":  "execute",
+                                   "tool":  "execute",
+                                   "endpoint":  "tavily:post:/search",
+                                   "service":  "tavily",
+                                   "status":  "ok",
+                                   "http_status":  200,
+                                   "latency_ms":  3172.05,
+                                   "attempt_count":  1,
+                                   "summary":  "Tavily found 4 live security/release advisory article(s).",
+                                   "data_preview":  {
+                                                        "advisory_count":  4,
+                                                        "titles":  [
+                                                                       "Is fastapi 0.50 vulnerable? Yes, 2 advisories, fixed in 0.109.1 (PyPI) | NPMscan",
+                                                                       "FastAPI (PyPI) â 2 known CVEs, highest CVSS 8.2 | CVE Explore",
+                                                                       "Is fastapi 0.2 vulnerable? Yes, 2 advisories, fixed in 0.109.1 (PyPI) | NPMscan",
+                                                                       "Is fastapi 0.30 vulnerable? Yes, 2 advisories, fixed in 0.109.1 (PyPI) | NPMscan"
+                                                                   ]
+                                                    },
+                                   "error":  null
+                               },
+                               {
+                                   "step_index":  5,
+                                   "stage":  "execute",
+                                   "tool":  "execute",
+                                   "endpoint":  "hackernews:get:/topstories.json",
+                                   "service":  "hackernews",
+                                   "status":  "ok",
+                                   "http_status":  200,
+                                   "latency_ms":  1304.31,
+                                   "attempt_count":  1,
+                                   "summary":  "No direct HN match in top 6; showing 3 trending dev thread(s).",
+                                   "data_preview":  {
+                                                        "direct_match":  false,
+                                                        "stories":  [
+                                                                        {
+                                                                            "id":  51125724,
+                                                                            "title":  "Cryptographic Algorithm Transitions",
+                                                                            "url":  "https://csrc.nist.gov/projects/crypto-transitions",
+                                                                            "score":  517,
+                                                                            "descendants":  329
+                                                                        },
+                                                                        {
+                                                                            "id":  51120999,
+                                                                            "title":  "Ladybird is now available for Windows",
+                                                                            "url":  "https://ladybird.org/posts/windows-alpha/",
+                                                                            "score":  1082,
+                                                                            "descendants":  496
+                                                                        },
+                                                                        {
+                                                                            "id":  51120884,
+                                                                            "title":  "How LLMs work, an intuitive and visual guide",
+                                                                            "url":  "https://www.jonathanlhuang.com/llms/",
+                                                                            "score":  946,
+                                                                            "descendants":  199
+                                                                        }
+                                                                    ]
+                                                    },
+                                   "error":  null
+                               },
+                               {
+                                   "step_index":  6,
+                                   "stage":  "aggregate",
+                                   "tool":  "risk_scorer",
+                                   "endpoint":  "internal://scorecard",
+                                   "service":  "orchestrator",
+                                   "status":  "ok",
+                                   "http_status":  null,
+                                   "latency_ms":  0.03,
+                                   "attempt_count":  1,
+                                   "summary":  "fastapi/fastapi scored 63/100 (MODERATE risk) across github, osv, tavily, hackernews.",
+                                   "data_preview":  {
+                                                        "score":  63,
+                                                        "risk_tier":  "MODERATE",
+                                                        "services_succeeded":  [
+                                                                                   "github",
+                                                                                   "osv",
+                                                                                   "tavily",
+                                                                                   "hackernews"
+                                                                               ],
+                                                        "services_failed":  0
+                                                    },
+                                   "error":  null
+                               }
+                           ],
+                 "result":  {
+                                "services_succeeded":  [
+                                                           "github",
+                                                           "osv",
+                                                           "tavily",
+                                                           "hackernews"
+                                                       ],
+                                "services_failed":  0,
+                                "scorecard":  {
+                                                  "target":  {
+                                                                 "owner":  "fastapi",
+                                                                 "repo":  "fastapi",
+                                                                 "package":  "fastapi",
+                                                                 "ecosystem":  "PyPI"
+                                                             },
+                                                  "score":  63,
+                                                  "risk_tier":  "MODERATE",
+                                                  "reasons":  [
+                                                                  "OSV lists 3 historical/active advisory record(s) for fastapi.",
+                                                                  "No standard SPDX license detected on GitHub."
+                                                              ],
+                                                  "recommendations":  [
+                                                                          "Pin latest patched release and audit transitive dependencies with OSV.",
+                                                                          "Review the latest security advisories linked below before upgrading."
+                                                                      ],
+                                                  "repository":  {
+                                                                     "full_name":  "fastapi/fastapi",
+                                                                     "description":  "FastAPI framework, high performance, easy to learn, fast to code, ready for production",
+                                                                     "stars":  null,
+                                                                     "forks":  null,
+                                                                     "open_issues":  null,
+                                                                     "language":  null,
+                                                                     "license":  null,
+                                                                     "archived":  false,
+                                                                     "pushed_at":  null,
+                                                                     "html_url":  "https://github.com/fastapi/fastapi"
+                                                                 },
+                                                  "repo_fallback_sources":  [
+
+                                                                            ],
+                                                  "vulnerabilities":  {
+                                                                          "total":  3,
+                                                                          "items":  [
+                                                                                        {
+                                                                                            "id":  "GHSA-8h2j-cgx8-6xv7",
+                                                                                            "summary":  "Cross-Site Request Forgery (CSRF) in FastAPI",
+                                                                                            "severity":  "[TRUNCATED]",
+                                                                                            "modified":  "2026-07-08T06:28:18.554408310Z",
+                                                                                            "fixed_in":  [
+
+                                                                                                         ]
+                                                                                        },
+                                                                                        {
+                                                                                            "id":  "PYSEC-2021-100",
+                                                                                            "summary":  "FastAPI is a web framework for building APIs with Python 3.6+ based on standard Python type hints. FastAPI versions lower than 0.65.2 that used cookies for authentication in path o",
+                                                                                            "severity":  "UNKNOWN",
+                                                                                            "modified":  "2023-11-08T04:05:56.616377Z",
+                                                                                            "fixed_in":  [
+
+                                                                                                         ]
+                                                                                        },
+                                                                                        {
+                                                                                            "id":  "PYSEC-2024-38",
+                                                                                            "summary":  "FastAPI is a web framework for building APIs with Python 3.8+ based on standard Python type hints. When using form data, `python-multipart` uses a Regular Expression to parse the H",
+                                                                                            "severity":  "UNKNOWN",
+                                                                                            "modified":  "2026-07-07T17:56:49.144644089Z",
+                                                                                            "fixed_in":  [
+
+                                                                                                         ]
+                                                                                        }
+                                                                                    ]
+                                                                      },
+                                                  "advisories":  [
+                                                                     {
+                                                                         "title":  "Is fastapi 0.50 vulnerable? Yes, 2 advisories, fixed in 0.109.1 (PyPI) | NPMscan",
+                                                                         "url":  "https://npmscan.io/package/pypi/fastapi@0.50",
+                                                                         "snippet":  "# Is fastapi 0.50 vulnerable?\nPyPI Â· 1 release from 0.50.0 to 0.50.0 Â· latest fastapi is 0.168.1 Â· checked 16 Dec 2026\n\n## Yes: 2 known advisories\n\nYes. fastapi 0.50.0, the last 0.50 release, is affected by 2 known secur"
+                                                                     },
+                                                                     {
+                                                                         "title":  "FastAPI (PyPI) â 2 known CVEs, highest CVSS 8.2 | CVE Explore",
+                                                                         "url":  "https://cve-explore.com/pypi/fastapi",
+                                                                         "snippet":  "# FastAPI â CVE history (PyPI)\n`FastAPI`\n\n2 CVEs affect the FastAPI PyPI package (highest CVSS 8.2). Latest disclosed: 2024-02-05. Full CVE history sourced from NVD.\n\n## Summary\n\nPackage\n\n`FastAPI` (PyPI)\n\nTotal CVEs\n\n`2"
+                                                                     },
+                                                                     {
+                                                                         "title":  "Is fastapi 0.2 vulnerable? Yes, 2 advisories, fixed in 0.109.1 (PyPI) | NPMscan",
+                                                                         "url":  "https://npmscan.io/package/pypi/fastapi@0.2",
+                                                                         "snippet":  "# Is fastapi 0.2 vulnerable?\nPyPI Â· 2 releases from 0.2.0 to 0.2.1 Â· latest fastapi is 0.165.2 Â· checked 7 Dec 2026\n\n## Yes: 2 known advisories\n\nYes. fastapi 0.2.1, the last 0.2 release, is affected by 2 known security a"
+                                                                     },
+                                                                     {
+                                                                         "title":  "Is fastapi 0.30 vulnerable? Yes, 2 advisories, fixed in 0.109.1 (PyPI) | NPMscan",
+                                                                         "url":  "https://npmscan.io/package/pypi/fastapi@0.30",
+                                                                         "snippet":  "# Is fastapi 0.30 vulnerable?\nPyPI Â· 2 releases from 0.30.0 to 0.30.1 Â· latest fastapi is 0.165.2 Â· checked 7 Dec 2026\n\n## Yes: 2 known advisories\n\nYes. fastapi 0.30.1, the last 0.30 release, is affected by 2 known secur"
+                                                                     }
+                                                                 ],
+                                                  "community":  {
+                                                                    "source":  "hackernews",
+                                                                    "direct_match":  false,
+                                                                    "stories":  [
+                                                                                    {
+                                                                                        "id":  51125724,
+                                                                                        "title":  "Cryptographic Algorithm Transitions",
+                                                                                        "url":  "https://csrc.nist.gov/projects/crypto-transitions",
+                                                                                        "score":  517,
+                                                                                        "descendants":  329
+                                                                                    },
+                                                                                    {
+                                                                                        "id":  51120999,
+                                                                                        "title":  "Ladybird is now available for Windows",
+                                                                                        "url":  "https://ladybird.org/posts/windows-alpha/",
+                                                                                        "score":  1082,
+                                                                                        "descendants":  496
+                                                                                    },
+                                                                                    {
+                                                                                        "id":  51120884,
+                                                                                        "title":  "How LLMs work, an intuitive and visual guide",
+                                                                                        "url":  "https://www.jonathanlhuang.com/llms/",
+                                                                                        "score":  946,
+                                                                                        "descendants":  199
+                                                                                    }
+                                                                                ]
+                                                                }
+                                              }
+                            },
+                 "summary":  "fastapi/fastapi scored 63/100 (MODERATE risk) across github, osv, tavily, hackernews.",
+                 "warnings":  [
+
+                              ],
+                 "total_latency_ms":  8559.27,
+                 "replay_stats":  {
+                                      "run_mode":  "cold",
+                                      "discovery_skipped":  false,
+                                      "search_calls":  1,
+                                      "discovery_ms":  4907.78,
+                                      "cold_baseline_ms":  8559.27,
+                                      "time_saved_ms":  0.0,
+                                      "speedup_pct":  0.0,
+                                      "speedup_ratio":  1.0
+                                  }
+             },
+    "replay":  {
+                   "request_id":  "oss-9ec20797",
+                   "query":  "fastapi/fastapi (PyPI)",
+                   "status":  "ok",
+                   "used_fallback":  false,
+                   "discovered_routes":  [
+                                             {
+                                                 "route_id":  "github:get:/repos/{owner}/{repo}",
+                                                 "service":  "github",
+                                                 "method":  "GET",
+                                                 "path":  "/repos/{owner}/{repo}",
+                                                 "auth_status":  "public",
+                                                 "description":  "Get a repository",
+                                                 "params_schema":  {
+                                                                       "description":  "The `parent` and `source` objects are present when the repository is a fork. `parent` is the repository this repository was forked from, `source` is the ultimate source for the network. When present and non-empty, `temp_clone_token` is a te",
+                                                                       "requiredParams":  [
+                                                                                              "[TRUNCATED]",
+                                                                                              "[TRUNCATED]"
+                                                                                          ],
+                                                                       "response":  {
+                                                                                        "type":  "[TRUNCATED]",
+                                                                                        "required":  "[TRUNCATED]",
+                                                                                        "properties":  "[TRUNCATED]"
+                                                                                    }
+                                                                   }
+                                             },
+                                             {
+                                                 "route_id":  "osv:post:/v1/query",
+                                                 "service":  "osv",
+                                                 "method":  "POST",
+                                                 "path":  "/v1/query",
+                                                 "auth_status":  "public",
+                                                 "description":  "Query vulnerabilities for a package or commit",
+                                                 "params_schema":  {
+                                                                       "description":  "Query vulnerabilities for a project at a given commit hash or for a specific package and version. Returns matching OSV vulnerability records.",
+                                                                       "requiredParams":  [
+
+                                                                                          ],
+                                                                       "requestBody":  {
+                                                                                           "type":  "[TRUNCATED]",
+                                                                                           "properties":  "[TRUNCATED]"
+                                                                                       },
+                                                                       "response":  {
+                                                                                        "type":  "[TRUNCATED]",
+                                                                                        "properties":  "[TRUNCATED]"
+                                                                                    }
+                                                                   }
+                                             },
+                                             {
+                                                 "route_id":  "tavily:post:/search",
+                                                 "service":  "tavily",
+                                                 "method":  "POST",
+                                                 "path":  "/search",
+                                                 "auth_status":  "instant",
+                                                 "description":  "Search for data based on a query",
+                                                 "params_schema":  {
+                                                                       "description":  "Execute a search query using Tavily Search.",
+                                                                       "requiredParams":  [
+
+                                                                                          ],
+                                                                       "requestBody":  {
+                                                                                           "type":  "[TRUNCATED]",
+                                                                                           "required":  "[TRUNCATED]",
+                                                                                           "properties":  "[TRUNCATED]"
+                                                                                       },
+                                                                       "response":  {
+                                                                                        "type":  "[TRUNCATED]",
+                                                                                        "required":  "[TRUNCATED]",
+                                                                                        "properties":  "[TRUNCATED]"
+                                                                                    }
+                                                                   }
+                                             },
+                                             {
+                                                 "route_id":  "exa:post:/search",
+                                                 "service":  "exa",
+                                                 "method":  "POST",
+                                                 "path":  "/search",
+                                                 "auth_status":  "instant",
+                                                 "description":  "Search",
+                                                 "params_schema":  {
+                                                                       "requiredParams":  [
+
+                                                                                          ],
+                                                                       "requestBody":  {
+                                                                                           "type":  "[TRUNCATED]",
+                                                                                           "required":  "[TRUNCATED]",
+                                                                                           "properties":  "[TRUNCATED]"
+                                                                                       },
+                                                                       "response":  {
+                                                                                        "oneOf":  "[TRUNCATED]"
+                                                                                    }
+                                                                   }
+                                             },
+                                             {
+                                                 "route_id":  "hackernews:get:/topstories.json",
+                                                 "service":  "hackernews",
+                                                 "method":  "GET",
+                                                 "path":  "/topstories.json",
+                                                 "auth_status":  "public",
+                                                 "description":  "Get up to 500 top stories",
+                                                 "params_schema":  {
+                                                                       "description":  "Example: https://hacker-news.firebaseio.com/v0/topstories.json?print=pretty",
+                                                                       "requiredParams":  [
+
+                                                                                          ],
+                                                                       "response":  {
+                                                                                        "format":  "[TRUNCATED]"
+                                                                                    }
+                                                                   }
+                                             }
+                                         ],
+                   "trace":  [
+                                 {
+                                     "step_index":  1,
+                                     "stage":  "search",
+                                     "tool":  "replay_cache",
+                                     "endpoint":  "cache://produck-verified-routes",
+                                     "service":  "produck-mcp",
+                                     "status":  "ok",
+                                     "http_status":  null,
+                                     "latency_ms":  0.05,
+                                     "attempt_count":  1,
+                                     "summary":  "Produck Replay: skipped search() by reusing 5 verified routeId(s) from cold run oss-8d9ca07b.",
+                                     "data_preview":  [
+                                                          {
+                                                              "service":  "github",
+                                                              "routeId":  "github:get:/repos/{owner}/{repo}",
+                                                              "auth_status":  "public"
+                                                          },
+                                                          {
+                                                              "service":  "osv",
+                                                              "routeId":  "osv:post:/v1/query",
+                                                              "auth_status":  "public"
+                                                          },
+                                                          {
+                                                              "service":  "tavily",
+                                                              "routeId":  "tavily:post:/search",
+                                                              "auth_status":  "instant"
+                                                          },
+                                                          {
+                                                              "service":  "exa",
+                                                              "routeId":  "exa:post:/search",
+                                                              "auth_status":  "instant"
+                                                          },
+                                                          {
+                                                              "service":  "hackernews",
+                                                              "routeId":  "hackernews:get:/topstories.json",
+                                                              "auth_status":  "public"
+                                                          }
+                                                      ],
+                                     "error":  null
+                                 },
+                                 {
+                                     "step_index":  2,
+                                     "stage":  "execute",
+                                     "tool":  "execute",
+                                     "endpoint":  "github:get:/repos/{owner}/{repo}",
+                                     "service":  "github",
+                                     "status":  "ok",
+                                     "http_status":  200,
+                                     "latency_ms":  1651.39,
+                                     "attempt_count":  1,
+                                     "summary":  "Fetched GitHub repo fastapi/fastapi (0 stars, no license).",
+                                     "data_preview":  {
+                                                          "full_name":  "fastapi/fastapi",
+                                                          "description":  "FastAPI framework, high performance, easy to learn, fast to code, ready for production",
+                                                          "stars":  null,
+                                                          "forks":  null,
+                                                          "open_issues":  null,
+                                                          "language":  null,
+                                                          "license":  null,
+                                                          "archived":  false,
+                                                          "pushed_at":  null,
+                                                          "html_url":  "https://github.com/fastapi/fastapi"
+                                                      },
+                                     "error":  null
+                                 },
+                                 {
+                                     "step_index":  3,
+                                     "stage":  "execute",
+                                     "tool":  "execute",
+                                     "endpoint":  "osv:post:/v1/query",
+                                     "service":  "osv",
+                                     "status":  "ok",
+                                     "http_status":  200,
+                                     "latency_ms":  1634.2,
+                                     "attempt_count":  1,
+                                     "summary":  "OSV returned 3 advisory record(s) for fastapi (PyPI).",
+                                     "data_preview":  {
+                                                          "total_vulns":  3,
+                                                          "sample":  [
+                                                                         {
+                                                                             "id":  "GHSA-8h2j-cgx8-6xv7",
+                                                                             "summary":  "Cross-Site Request Forgery (CSRF) in FastAPI",
+                                                                             "severity":  "[TRUNCATED]",
+                                                                             "modified":  "2026-07-08T06:28:18.554408310Z",
+                                                                             "fixed_in":  [
+
+                                                                                          ]
+                                                                         },
+                                                                         {
+                                                                             "id":  "PYSEC-2021-100",
+                                                                             "summary":  "FastAPI is a web framework for building APIs with Python 3.6+ based on standard Python type hints. FastAPI versions lower than 0.65.2 that used cookies for authentication in path o",
+                                                                             "severity":  "UNKNOWN",
+                                                                             "modified":  "2023-11-08T04:05:56.616377Z",
+                                                                             "fixed_in":  [
+
+                                                                                          ]
+                                                                         },
+                                                                         {
+                                                                             "id":  "PYSEC-2024-38",
+                                                                             "summary":  "FastAPI is a web framework for building APIs with Python 3.8+ based on standard Python type hints. When using form data, `python-multipart` uses a Regular Expression to parse the H",
+                                                                             "severity":  "UNKNOWN",
+                                                                             "modified":  "2026-07-07T17:56:49.144644089Z",
+                                                                             "fixed_in":  [
+
+                                                                                          ]
+                                                                         }
+                                                                     ]
+                                                      },
+                                     "error":  null
+                                 },
+                                 {
+                                     "step_index":  4,
+                                     "stage":  "execute",
+                                     "tool":  "execute",
+                                     "endpoint":  "tavily:post:/search",
+                                     "service":  "tavily",
+                                     "status":  "ok",
+                                     "http_status":  200,
+                                     "latency_ms":  2585.75,
+                                     "attempt_count":  1,
+                                     "summary":  "Tavily found 4 live security/release advisory article(s).",
+                                     "data_preview":  {
+                                                          "advisory_count":  4,
+                                                          "titles":  [
+                                                                         "Is fastapi 0.50 vulnerable? Yes, 2 advisories, fixed in 0.109.1 (PyPI) | NPMscan",
+                                                                         "FastAPI (PyPI) â 2 known CVEs, highest CVSS 8.2 | CVE Explore",
+                                                                         "Is fastapi 0.2 vulnerable? Yes, 2 advisories, fixed in 0.109.1 (PyPI) | NPMscan",
+                                                                         "Is fastapi 0.30 vulnerable? Yes, 2 advisories, fixed in 0.109.1 (PyPI) | NPMscan"
+                                                                     ]
+                                                      },
+                                     "error":  null
+                                 },
+                                 {
+                                     "step_index":  5,
+                                     "stage":  "execute",
+                                     "tool":  "execute",
+                                     "endpoint":  "hackernews:get:/topstories.json",
+                                     "service":  "hackernews",
+                                     "status":  "ok",
+                                     "http_status":  200,
+                                     "latency_ms":  1320.1,
+                                     "attempt_count":  1,
+                                     "summary":  "No direct HN match in top 6; showing 3 trending dev thread(s).",
+                                     "data_preview":  {
+                                                          "direct_match":  false,
+                                                          "stories":  [
+                                                                          {
+                                                                              "id":  51125724,
+                                                                              "title":  "Cryptographic Algorithm Transitions",
+                                                                              "url":  "https://csrc.nist.gov/projects/crypto-transitions",
+                                                                              "score":  517,
+                                                                              "descendants":  329
+                                                                          },
+                                                                          {
+                                                                              "id":  51120999,
+                                                                              "title":  "Ladybird is now available for Windows",
+                                                                              "url":  "https://ladybird.org/posts/windows-alpha/",
+                                                                              "score":  1082,
+                                                                              "descendants":  496
+                                                                          },
+                                                                          {
+                                                                              "id":  51120884,
+                                                                              "title":  "How LLMs work, an intuitive and visual guide",
+                                                                              "url":  "https://www.jonathanlhuang.com/llms/",
+                                                                              "score":  946,
+                                                                              "descendants":  199
+                                                                          }
+                                                                      ]
+                                                      },
+                                     "error":  null
+                                 },
+                                 {
+                                     "step_index":  6,
+                                     "stage":  "aggregate",
+                                     "tool":  "risk_scorer",
+                                     "endpoint":  "internal://scorecard",
+                                     "service":  "orchestrator",
+                                     "status":  "ok",
+                                     "http_status":  null,
+                                     "latency_ms":  0.02,
+                                     "attempt_count":  1,
+                                     "summary":  "fastapi/fastapi scored 63/100 (MODERATE risk) across github, osv, tavily, hackernews.",
+                                     "data_preview":  {
+                                                          "score":  63,
+                                                          "risk_tier":  "MODERATE",
+                                                          "services_succeeded":  [
+                                                                                     "github",
+                                                                                     "osv",
+                                                                                     "tavily",
+                                                                                     "hackernews"
+                                                                                 ],
+                                                          "services_failed":  0
+                                                      },
+                                     "error":  null
+                                 }
+                             ],
+                   "result":  {
+                                  "services_succeeded":  [
+                                                             "github",
+                                                             "osv",
+                                                             "tavily",
+                                                             "hackernews"
+                                                         ],
+                                  "services_failed":  0,
+                                  "scorecard":  {
+                                                    "target":  {
+                                                                   "owner":  "fastapi",
+                                                                   "repo":  "fastapi",
+                                                                   "package":  "fastapi",
+                                                                   "ecosystem":  "PyPI"
+                                                               },
+                                                    "score":  63,
+                                                    "risk_tier":  "MODERATE",
+                                                    "reasons":  [
+                                                                    "OSV lists 3 historical/active advisory record(s) for fastapi.",
+                                                                    "No standard SPDX license detected on GitHub."
+                                                                ],
+                                                    "recommendations":  [
+                                                                            "Pin latest patched release and audit transitive dependencies with OSV.",
+                                                                            "Review the latest security advisories linked below before upgrading."
+                                                                        ],
+                                                    "repository":  {
+                                                                       "full_name":  "fastapi/fastapi",
+                                                                       "description":  "FastAPI framework, high performance, easy to learn, fast to code, ready for production",
+                                                                       "stars":  null,
+                                                                       "forks":  null,
+                                                                       "open_issues":  null,
+                                                                       "language":  null,
+                                                                       "license":  null,
+                                                                       "archived":  false,
+                                                                       "pushed_at":  null,
+                                                                       "html_url":  "https://github.com/fastapi/fastapi"
+                                                                   },
+                                                    "repo_fallback_sources":  [
+
+                                                                              ],
+                                                    "vulnerabilities":  {
+                                                                            "total":  3,
+                                                                            "items":  [
+                                                                                          {
+                                                                                              "id":  "GHSA-8h2j-cgx8-6xv7",
+                                                                                              "summary":  "Cross-Site Request Forgery (CSRF) in FastAPI",
+                                                                                              "severity":  "[TRUNCATED]",
+                                                                                              "modified":  "2026-07-08T06:28:18.554408310Z",
+                                                                                              "fixed_in":  [
+
+                                                                                                           ]
+                                                                                          },
+                                                                                          {
+                                                                                              "id":  "PYSEC-2021-100",
+                                                                                              "summary":  "FastAPI is a web framework for building APIs with Python 3.6+ based on standard Python type hints. FastAPI versions lower than 0.65.2 that used cookies for authentication in path o",
+                                                                                              "severity":  "UNKNOWN",
+                                                                                              "modified":  "2023-11-08T04:05:56.616377Z",
+                                                                                              "fixed_in":  [
+
+                                                                                                           ]
+                                                                                          },
+                                                                                          {
+                                                                                              "id":  "PYSEC-2024-38",
+                                                                                              "summary":  "FastAPI is a web framework for building APIs with Python 3.8+ based on standard Python type hints. When using form data, `python-multipart` uses a Regular Expression to parse the H",
+                                                                                              "severity":  "UNKNOWN",
+                                                                                              "modified":  "2026-07-07T17:56:49.144644089Z",
+                                                                                              "fixed_in":  [
+
+                                                                                                           ]
+                                                                                          }
+                                                                                      ]
+                                                                        },
+                                                    "advisories":  [
+                                                                       {
+                                                                           "title":  "Is fastapi 0.50 vulnerable? Yes, 2 advisories, fixed in 0.109.1 (PyPI) | NPMscan",
+                                                                           "url":  "https://npmscan.io/package/pypi/fastapi@0.50",
+                                                                           "snippet":  "# Is fastapi 0.50 vulnerable?\nPyPI Â· 1 release from 0.50.0 to 0.50.0 Â· latest fastapi is 0.168.1 Â· checked 16 Dec 2026\n\n## Yes: 2 known advisories\n\nYes. fastapi 0.50.0, the last 0.50 release, is affected by 2 known secur"
+                                                                       },
+                                                                       {
+                                                                           "title":  "FastAPI (PyPI) â 2 known CVEs, highest CVSS 8.2 | CVE Explore",
+                                                                           "url":  "https://cve-explore.com/pypi/fastapi",
+                                                                           "snippet":  "# FastAPI â CVE history (PyPI)\n`FastAPI`\n\n2 CVEs affect the FastAPI PyPI package (highest CVSS 8.2). Latest disclosed: 2024-02-05. Full CVE history sourced from NVD.\n\n## Summary\n\nPackage\n\n`FastAPI` (PyPI)\n\nTotal CVEs\n\n`2"
+                                                                       },
+                                                                       {
+                                                                           "title":  "Is fastapi 0.2 vulnerable? Yes, 2 advisories, fixed in 0.109.1 (PyPI) | NPMscan",
+                                                                           "url":  "https://npmscan.io/package/pypi/fastapi@0.2",
+                                                                           "snippet":  "# Is fastapi 0.2 vulnerable?\nPyPI Â· 2 releases from 0.2.0 to 0.2.1 Â· latest fastapi is 0.165.2 Â· checked 7 Dec 2026\n\n## Yes: 2 known advisories\n\nYes. fastapi 0.2.1, the last 0.2 release, is affected by 2 known security a"
+                                                                       },
+                                                                       {
+                                                                           "title":  "Is fastapi 0.30 vulnerable? Yes, 2 advisories, fixed in 0.109.1 (PyPI) | NPMscan",
+                                                                           "url":  "https://npmscan.io/package/pypi/fastapi@0.30",
+                                                                           "snippet":  "# Is fastapi 0.30 vulnerable?\nPyPI Â· 2 releases from 0.30.0 to 0.30.1 Â· latest fastapi is 0.165.2 Â· checked 7 Dec 2026\n\n## Yes: 2 known advisories\n\nYes. fastapi 0.30.1, the last 0.30 release, is affected by 2 known secur"
+                                                                       }
+                                                                   ],
+                                                    "community":  {
+                                                                      "source":  "hackernews",
+                                                                      "direct_match":  false,
+                                                                      "stories":  [
+                                                                                      {
+                                                                                          "id":  51125724,
+                                                                                          "title":  "Cryptographic Algorithm Transitions",
+                                                                                          "url":  "https://csrc.nist.gov/projects/crypto-transitions",
+                                                                                          "score":  517,
+                                                                                          "descendants":  329
+                                                                                      },
+                                                                                      {
+                                                                                          "id":  51120999,
+                                                                                          "title":  "Ladybird is now available for Windows",
+                                                                                          "url":  "https://ladybird.org/posts/windows-alpha/",
+                                                                                          "score":  1082,
+                                                                                          "descendants":  496
+                                                                                      },
+                                                                                      {
+                                                                                          "id":  51120884,
+                                                                                          "title":  "How LLMs work, an intuitive and visual guide",
+                                                                                          "url":  "https://www.jonathanlhuang.com/llms/",
+                                                                                          "score":  946,
+                                                                                          "descendants":  199
+                                                                                      }
+                                                                                  ]
+                                                                  }
+                                                }
+                              },
+                   "summary":  "fastapi/fastapi scored 63/100 (MODERATE risk) across github, osv, tavily, hackernews.",
+                   "warnings":  [
+
+                                ],
+                   "total_latency_ms":  3070.7,
+                   "replay_stats":  {
+                                        "run_mode":  "replay",
+                                        "discovery_skipped":  true,
+                                        "search_calls":  0,
+                                        "discovery_ms":  0.0,
+                                        "cold_baseline_ms":  8559.27,
+                                        "time_saved_ms":  5488.57,
+                                        "speedup_pct":  64.1,
+                                        "speedup_ratio":  2.79
+                                    }
+               }
+}

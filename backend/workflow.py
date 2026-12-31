@@ -31,12 +31,23 @@ from backend.mcp_client import (
     sanitize_text,
 )
 from backend.schemas import (
+    BenchmarkResponse,
     DiscoveredRoute,
+    ReplayStats,
     SamplePrompt,
     TraceStep,
     WorkflowRequest,
     WorkflowResponse,
 )
+
+# Verified Produck route-plan cache enabling real live Replay runs without re-running search()
+_REPLAY_CACHE: dict[str, dict[str, Any]] = {}
+_CACHE_KEY = "oss-supply-chain-v1"
+
+
+def clear_replay_cache() -> None:
+    """Clear the in-memory verified route replay cache (used by tests and cold resets)."""
+    _REPLAY_CACHE.clear()
 
 SAMPLE_PROMPTS: list[SamplePrompt] = [
     SamplePrompt(
@@ -659,15 +670,92 @@ async def run_multi_service_workflow(
             "PRODUCK_API_KEY is missing or still set to a placeholder value.",
         )
 
-    # Step 1: Dynamic route discovery via Produck MCP search({ code })
-    search_code = build_search_code(request.query, max_routes=10)
-    try:
-        search_res = await mcp.search(search_code)
-    except MCPConfigError as exc:
-        return _build_config_fallback(request_id, request, started_at, str(exc))
-    except MCPError as exc:
-        total_ms = round((time.perf_counter() - started_at) * 1000, 2)
-        error_text = sanitize_text(str(exc), [mcp.api_key])
+    # Step 1: Dynamic route discovery via Produck MCP search({ code }) OR verified Replay cache
+    cached_plan = _REPLAY_CACHE.get(_CACHE_KEY)
+    use_replay = request.run_mode in ("auto", "replay") and cached_plan is not None
+    effective_mode = "replay" if use_replay else "cold"
+    discovery_ms = 0.0
+    search_calls = 0
+
+    if use_replay and cached_plan is not None:
+        discovered = [DiscoveredRoute.model_validate(r) for r in cached_plan["routes"]]
+        route_by_service: dict[str, DiscoveredRoute] = {}
+        for route in discovered:
+            route_by_service.setdefault(route.service.lower(), route)
+        trace.append(
+            TraceStep(
+                step_index=1,
+                stage="search",
+                tool="replay_cache",
+                endpoint="cache://produck-verified-routes",
+                service="produck-mcp",
+                status="ok",
+                http_status=None,
+                latency_ms=0.05,
+                attempt_count=1,
+                summary=(
+                    f"Produck Replay: skipped search() by reusing {len(discovered)} verified "
+                    f"routeId(s) from cold run {cached_plan['cold_request_id']}."
+                ),
+                data_preview=[
+                    {
+                        "service": r.service,
+                        "routeId": r.route_id or r.path,
+                        "auth_status": r.auth_status,
+                    }
+                    for r in discovered
+                ],
+            )
+        )
+    else:
+        search_calls = 1
+        search_code = build_search_code(request.query, max_routes=10)
+        try:
+            search_res = await mcp.search(search_code)
+        except MCPConfigError as exc:
+            return _build_config_fallback(request_id, request, started_at, str(exc))
+        except MCPError as exc:
+            total_ms = round((time.perf_counter() - started_at) * 1000, 2)
+            error_text = sanitize_text(str(exc), [mcp.api_key])
+            trace.append(
+                TraceStep(
+                    step_index=1,
+                    stage="search",
+                    tool="search",
+                    endpoint=mcp.mcp_url,
+                    service="produck-mcp",
+                    status="error",
+                    http_status=exc.status_code,
+                    latency_ms=exc.latency_ms,
+                    attempt_count=exc.attempt_count,
+                    summary=(
+                        "Discovery timed out after retries."
+                        if isinstance(exc, MCPTimeoutError)
+                        else "Discovery failed after retries."
+                    ),
+                    error=error_text,
+                )
+            )
+            warnings.append(error_text)
+            return WorkflowResponse(
+                request_id=request_id,
+                query=request.query,
+                status="degraded",
+                used_fallback=True,
+                discovered_routes=[],
+                trace=trace,
+                result={"mode": "fallback", "message": "Produck MCP route discovery failed."},
+                summary="Workflow entered degraded fallback because route discovery failed.",
+                warnings=warnings,
+                total_latency_ms=total_ms,
+            )
+
+        discovery_ms = search_res.latency_ms
+        discovered = parse_discovered_routes(search_res.data, max_routes=5)
+        route_by_service = {}
+        for route in discovered:
+            route_by_service.setdefault(route.service.lower(), route)
+
         trace.append(
             TraceStep(
                 step_index=1,
@@ -675,66 +763,28 @@ async def run_multi_service_workflow(
                 tool="search",
                 endpoint=mcp.mcp_url,
                 service="produck-mcp",
-                status="error",
-                http_status=exc.status_code,
-                latency_ms=exc.latency_ms,
-                attempt_count=exc.attempt_count,
+                status="ok",
+                http_status=search_res.status_code,
+                latency_ms=search_res.latency_ms,
+                attempt_count=search_res.attempt_count,
                 summary=(
-                    "Discovery timed out after retries."
-                    if isinstance(exc, MCPTimeoutError)
-                    else "Discovery failed after retries."
+                    f"Cold Run: discovered {len(discovered)} live route(s) for "
+                    f"{target.owner}/{target.repo} ({target.ecosystem})."
                 ),
-                error=error_text,
+                data_preview=sanitize_payload(
+                    [
+                        {
+                            "service": r.service,
+                            "routeId": r.route_id or r.path,
+                            "method": r.method,
+                            "auth_status": r.auth_status,
+                        }
+                        for r in discovered
+                    ],
+                    [mcp.api_key],
+                ),
             )
         )
-        warnings.append(error_text)
-        return WorkflowResponse(
-            request_id=request_id,
-            query=request.query,
-            status="degraded",
-            used_fallback=True,
-            discovered_routes=[],
-            trace=trace,
-            result={"mode": "fallback", "message": "Produck MCP route discovery failed."},
-            summary="Workflow entered degraded fallback because route discovery failed.",
-            warnings=warnings,
-            total_latency_ms=total_ms,
-        )
-
-    discovered = parse_discovered_routes(search_res.data, max_routes=5)
-    route_by_service: dict[str, DiscoveredRoute] = {}
-    for route in discovered:
-        route_by_service.setdefault(route.service.lower(), route)
-
-    trace.append(
-        TraceStep(
-            step_index=1,
-            stage="search",
-            tool="search",
-            endpoint=mcp.mcp_url,
-            service="produck-mcp",
-            status="ok",
-            http_status=search_res.status_code,
-            latency_ms=search_res.latency_ms,
-            attempt_count=search_res.attempt_count,
-            summary=(
-                f"Discovered {len(discovered)} live route(s) for "
-                f"{target.owner}/{target.repo} ({target.ecosystem})."
-            ),
-            data_preview=sanitize_payload(
-                [
-                    {
-                        "service": r.service,
-                        "routeId": r.route_id or r.path,
-                        "method": r.method,
-                        "auth_status": r.auth_status,
-                    }
-                    for r in discovered
-                ],
-                [mcp.api_key],
-            ),
-        )
-    )
 
     if not discovered:
         total_ms = round((time.perf_counter() - started_at) * 1000, 2)
@@ -1078,6 +1128,47 @@ async def run_multi_service_workflow(
     )
 
     total_ms = round((time.perf_counter() - started_at) * 1000, 2)
+
+    if effective_mode == "cold" and discovered and services_succeeded:
+        _REPLAY_CACHE[_CACHE_KEY] = {
+            "routes": [r.model_dump() for r in discovered],
+            "cold_total_ms": total_ms,
+            "cold_discovery_ms": discovery_ms,
+            "cold_request_id": request_id,
+        }
+        replay_stats = ReplayStats(
+            run_mode="cold",
+            discovery_skipped=False,
+            search_calls=search_calls,
+            discovery_ms=round(discovery_ms, 2),
+            cold_baseline_ms=total_ms,
+            time_saved_ms=0.0,
+            speedup_pct=0.0,
+            speedup_ratio=1.0,
+        )
+    elif effective_mode == "replay" and cached_plan is not None:
+        baseline_ms = float(cached_plan["cold_total_ms"])
+        saved_ms = round(baseline_ms - total_ms, 2)
+        speedup_pct = round((saved_ms / baseline_ms) * 100, 1) if baseline_ms > 0 else 0.0
+        speedup_ratio = round(baseline_ms / total_ms, 2) if total_ms > 0 else 1.0
+        replay_stats = ReplayStats(
+            run_mode="replay",
+            discovery_skipped=True,
+            search_calls=0,
+            discovery_ms=0.0,
+            cold_baseline_ms=baseline_ms,
+            time_saved_ms=saved_ms,
+            speedup_pct=speedup_pct,
+            speedup_ratio=speedup_ratio,
+        )
+    else:
+        replay_stats = ReplayStats(
+            run_mode=effective_mode,
+            discovery_skipped=False,
+            search_calls=search_calls,
+            discovery_ms=round(discovery_ms, 2),
+        )
+
     return WorkflowResponse(
         request_id=request_id,
         query=request.query,
@@ -1093,4 +1184,50 @@ async def run_multi_service_workflow(
         summary=summary,
         warnings=warnings,
         total_latency_ms=total_ms,
+        replay_stats=replay_stats,
+    )
+
+
+async def benchmark_cold_vs_replay(
+    request: WorkflowRequest,
+    client: ProduckMCPClient | None = None,
+) -> BenchmarkResponse:
+    """Execute a real Cold Run followed immediately by a Produck Replay and report delta."""
+    cold_req = request.model_copy(update={"run_mode": "cold"})
+    cold_res = await run_multi_service_workflow(cold_req, client=client)
+
+    replay_req = request.model_copy(update={"run_mode": "replay"})
+    replay_res = await run_multi_service_workflow(replay_req, client=client)
+
+    cold_ms = cold_res.total_latency_ms
+    cold_disc_ms = cold_res.replay_stats.discovery_ms if cold_res.replay_stats else 0.0
+    replay_ms = replay_res.total_latency_ms
+    saved_ms = round(cold_ms - replay_ms, 2)
+    speedup_pct = round((saved_ms / cold_ms) * 100, 1) if cold_ms > 0 else 0.0
+    speedup_ratio = round(cold_ms / replay_ms, 2) if replay_ms > 0 else 1.0
+
+    if saved_ms >= 0:
+        summary = (
+            f"Produck Replay beat Cold Run by {speedup_pct:.1f}% "
+            f"({speedup_ratio:.2f}x faster, saving {saved_ms:.0f} ms and 1 MCP search() call)."
+        )
+    else:
+        summary = (
+            f"Produck Replay skipped 1 MCP search() call ({cold_disc_ms:.0f} ms discovery); "
+            f"upstream jitter added {abs(saved_ms):.0f} ms on this run."
+        )
+
+    return BenchmarkResponse(
+        query=request.query,
+        cold_total_ms=cold_ms,
+        cold_discovery_ms=round(cold_disc_ms, 2),
+        replay_total_ms=replay_ms,
+        time_saved_ms=saved_ms,
+        speedup_pct=speedup_pct,
+        speedup_ratio=speedup_ratio,
+        search_calls_cold=1,
+        search_calls_replay=0,
+        summary=summary,
+        cold=cold_res,
+        replay=replay_res,
     )

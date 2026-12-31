@@ -4,12 +4,14 @@ import {
   ArrowRight,
   CheckCircle2,
   ExternalLink,
+  Gauge,
   Loader2,
   Play,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
   WifiOff,
+  Zap,
 } from "lucide-react";
 import TracePanel from "./components/TracePanel.jsx";
 
@@ -201,6 +203,57 @@ function Scorecard({ scorecard, usedFallback, status, warnings }) {
   );
 }
 
+function BenchmarkCard({ benchmark }) {
+  const maxMs = Math.max(benchmark.cold_total_ms, benchmark.replay_total_ms, 1);
+  const coldPct = Math.max(8, Math.round((benchmark.cold_total_ms / maxMs) * 100));
+  const replayPct = Math.max(8, Math.round((benchmark.replay_total_ms / maxMs) * 100));
+  const beatCold = benchmark.time_saved_ms >= 0;
+
+  return (
+    <section className="panel bench-card" aria-label="Cold Run vs Produck Replay Benchmark">
+      <div className="section-label">
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <Gauge size={14} /> Proof: Cold Run vs Produck Replay
+        </span>
+        <span className={beatCold ? "bench-pill ok" : "bench-pill warn"}>
+          <Zap size={11} />
+          {beatCold ? `${benchmark.speedup_pct}% Faster (${benchmark.speedup_ratio}x)` : "1 search() Skipped"}
+        </span>
+      </div>
+
+      <p className="bench-summary">{benchmark.summary}</p>
+
+      <div className="bench-bars">
+        <div className="bench-row">
+          <div className="bench-row-head">
+            <span>Cold Run (search + execute)</span>
+            <strong>{(benchmark.cold_total_ms / 1000).toFixed(2)}s</strong>
+          </div>
+          <div className="bench-track">
+            <div className="bench-fill cold" style={{ width: `${coldPct}%` }} />
+          </div>
+          <span className="bench-meta">
+            {benchmark.search_calls_cold} MCP search() call ({(benchmark.cold_discovery_ms / 1000).toFixed(2)}s discovery)
+          </span>
+        </div>
+
+        <div className="bench-row">
+          <div className="bench-row-head">
+            <span>Produck Replay (pinned routeIds)</span>
+            <strong>{(benchmark.replay_total_ms / 1000).toFixed(2)}s</strong>
+          </div>
+          <div className="bench-track">
+            <div className="bench-fill replay" style={{ width: `${replayPct}%` }} />
+          </div>
+          <span className="bench-meta">
+            {benchmark.search_calls_replay} MCP search() calls · live execute() data
+          </span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function App() {
   const [health, setHealth] = useState(null);
   const [healthError, setHealthError] = useState(null);
@@ -208,8 +261,10 @@ export default function App() {
   const [query, setQuery] = useState(FALLBACK_SAMPLE_PROMPTS[0].query);
   const [maxSteps, setMaxSteps] = useState(4);
   const [loading, setLoading] = useState(false);
+  const [benching, setBenching] = useState(false);
   const [error, setError] = useState(null);
   const [response, setResponse] = useState(null);
+  const [benchmark, setBenchmark] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -241,7 +296,7 @@ export default function App() {
     };
   }, []);
 
-  async function runWorkflow(targetQuery) {
+  async function runWorkflow(targetQuery, runMode = "auto") {
     const trimmed = targetQuery.trim();
     if (!trimmed) {
       setError("Please enter a repository or package name before running the audit.");
@@ -256,7 +311,7 @@ export default function App() {
       const res = await fetch("/api/run-workflow", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: trimmed, max_steps: maxSteps }),
+        body: JSON.stringify({ query: trimmed, max_steps: maxSteps, run_mode: runMode }),
       });
 
       const data = await res.json().catch(() => null);
@@ -271,6 +326,39 @@ export default function App() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to run audit workflow.");
     } finally {
+      setLoading(false);
+    }
+  }
+
+  async function runBenchmark() {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      setError("Enter a package or repo name to run Cold vs Replay benchmark.");
+      return;
+    }
+    setBenching(true);
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/benchmark", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: trimmed, max_steps: maxSteps }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        const detail =
+          data?.detail && typeof data.detail === "string"
+            ? data.detail
+            : `Benchmark failed with HTTP ${res.status}`;
+        throw new Error(detail);
+      }
+      setBenchmark(data);
+      setResponse(data.replay);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to run benchmark.");
+    } finally {
+      setBenching(false);
       setLoading(false);
     }
   }
@@ -347,17 +435,36 @@ export default function App() {
                   </select>
                 </label>
 
-                <button type="submit" className="btn-primary" disabled={loading}>
-                  {loading ? (
-                    <>
-                      <Loader2 size={16} className="spin" /> Auditing…
-                    </>
-                  ) : (
-                    <>
-                      <Play size={15} /> Run Audit
-                    </>
-                  )}
-                </button>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    disabled={loading}
+                    onClick={runBenchmark}
+                    title="Run a real Cold Run followed by Produck Replay and compare latency"
+                  >
+                    {benching ? (
+                      <>
+                        <Loader2 size={15} className="spin" /> Benchmarking…
+                      </>
+                    ) : (
+                      <>
+                        <Gauge size={15} /> Cold vs Replay
+                      </>
+                    )}
+                  </button>
+                  <button type="submit" className="btn-primary" disabled={loading}>
+                    {loading && !benching ? (
+                      <>
+                        <Loader2 size={16} className="spin" /> Auditing…
+                      </>
+                    ) : (
+                      <>
+                        <Play size={15} /> Run Audit
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             </form>
 
@@ -399,6 +506,8 @@ export default function App() {
               ))}
             </div>
           </section>
+
+          {benchmark ? <BenchmarkCard benchmark={benchmark} /> : null}
 
           {scorecard ? (
             <Scorecard

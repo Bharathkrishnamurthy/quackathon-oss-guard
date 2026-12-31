@@ -4,8 +4,10 @@ import {
   AlertTriangle,
   CheckCircle2,
   Compass,
+  Download,
   Layers,
   XCircle,
+  Zap,
 } from "lucide-react";
 
 function statusIcon(status) {
@@ -15,6 +17,19 @@ function statusIcon(status) {
 }
 
 export default function TracePanel({ response, loading }) {
+  function handleDownloadTrace() {
+    if (!response) return;
+    const blob = new Blob([JSON.stringify(response, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${response.request_id}-trace.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <section className="panel" aria-label="Live Execution Trace Panel">
       <div className="section-label">
@@ -22,7 +37,17 @@ export default function TracePanel({ response, loading }) {
           <Activity size={14} /> Live Execution Trace
         </span>
         {response ? (
-          <span style={{ color: "#767168" }}>{response.request_id}</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <span style={{ color: "#767168" }}>{response.request_id}</span>
+            <button
+              type="button"
+              className="btn-ghost-xs"
+              onClick={handleDownloadTrace}
+              title="Download verified JSON trace proof"
+            >
+              <Download size={12} /> Trace JSON
+            </button>
+          </span>
         ) : null}
       </div>
 
@@ -62,6 +87,21 @@ export default function TracePanel({ response, loading }) {
             <span>
               Latency: <strong>{response.total_latency_ms.toFixed(1)} ms</strong>
             </span>
+            {response.replay_stats ? (
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 4,
+                  color: response.replay_stats.run_mode === "replay" ? "#156b44" : "#4e4b45",
+                  fontWeight: 700,
+                }}
+              >
+                <Zap size={12} />
+                {response.replay_stats.run_mode.toUpperCase()}
+                {response.replay_stats.discovery_skipped ? " (0 search calls)" : " (1 search call)"}
+              </span>
+            ) : null}
             {response.used_fallback ? (
               <span style={{ color: "#9a5b08" }}>
                 <strong>Fallback Active</strong>

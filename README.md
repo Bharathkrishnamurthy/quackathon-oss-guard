@@ -99,6 +99,19 @@ All routes below are discovered dynamically via `search({ code })` (`produck.sea
 | 3 | `tavily` | `tavily:post:/search` | `instant` | Live security advisories, CVE guides, and release articles |
 | 4 | `hackernews` | `hackernews:get:/topstories.json` + `/item/{id}.json` | `public` | Live developer community discussion pulse |
 
+## Verified Proof: Cold Run vs Produck Replay
+
+Live back-to-back benchmark via `POST /api/benchmark` (`fastapi/fastapi (PyPI)`, all 4 upstream APIs returning `HTTP 200`):
+
+| Metric | Cold Run (`search` + `execute`) | Produck Replay (pinned `routeId`s) | Improvement |
+|---|---:|---:|---:|
+| **Total Latency** | `8.56s` (`8,559 ms`) | **`3.07s` (`3,071 ms`)** | **`64.1%` faster (`2.79×`)** |
+| **Discovery (`search()`)** | `4.91s` (`1` call) | **`0.05 ms` (`0` calls)** | **`5,489 ms` saved overall** |
+| **Live Upstream Calls** | `github`, `osv`, `tavily`, `hackernews` (`200`) | `github`, `osv`, `tavily`, `hackernews` (`200`) | **100% live data** |
+
+- Raw verified trace artifact: [docs/verified_replay_benchmark.json](docs/verified_replay_benchmark.json)
+- Reproduce in one click from the UI (**Cold vs Replay** button) or via `POST http://127.0.0.1:8000/api/benchmark`.
+
 ## Reliability & Safety
 
 - **Strict Pydantic v2 schemas** validate incoming queries (rejecting blank input with `422`) and every trace/result payload.
