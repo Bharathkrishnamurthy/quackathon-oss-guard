@@ -5,7 +5,7 @@
 
 ## Links
 - **Public GitHub Repo:** https://github.com/Bharathkrishnamurthy/quackathon-oss-guard
-- **Demo Video (< 3 min):** https://youtube.com/shorts/ziDnNaajCKk
+- **Demo Video (< 3 min):** https://youtube.com/shorts/e_i_4cSxpDU?si=MCi4e3RlQQb3UZSs
 
 ## The Problem
 Evaluating whether an open-source dependency is safe to adopt normally forces developers to bounce across GitHub (health & license), OSV (known CVEs), security blogs/search (recent advisories & workarounds), and Hacker News (community sentiment). That fragmentation wastes time and makes risks easy to miss before upgrading or shipping.
