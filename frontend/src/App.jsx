@@ -203,7 +203,21 @@ function Scorecard({ scorecard, usedFallback, status, warnings }) {
   );
 }
 
+function isValidBenchmark(benchmark) {
+  return Boolean(
+    benchmark &&
+      benchmark.cold?.status !== "error" &&
+      benchmark.replay?.status !== "error" &&
+      benchmark.cold?.result?.mode !== "invalid_target" &&
+      benchmark.replay?.result?.mode !== "invalid_target" &&
+      benchmark.cold_total_ms > 0 &&
+      benchmark.replay_total_ms > 0 &&
+      benchmark.search_calls_cold > 0
+  );
+}
+
 function BenchmarkCard({ benchmark }) {
+  if (!isValidBenchmark(benchmark)) return null;
   const maxMs = Math.max(benchmark.cold_total_ms, benchmark.replay_total_ms, 1);
   const coldPct = Math.max(8, Math.round((benchmark.cold_total_ms / maxMs) * 100));
   const replayPct = Math.max(8, Math.round((benchmark.replay_total_ms / maxMs) * 100));
@@ -305,6 +319,7 @@ export default function App() {
 
     setLoading(true);
     setError(null);
+    setBenchmark(null);
     setQuery(targetQuery);
 
     try {
@@ -339,6 +354,7 @@ export default function App() {
     setBenching(true);
     setLoading(true);
     setError(null);
+    setBenchmark(null);
     try {
       const res = await fetch("/api/benchmark", {
         method: "POST",
@@ -353,7 +369,7 @@ export default function App() {
             : `Benchmark failed with HTTP ${res.status}`;
         throw new Error(detail);
       }
-      setBenchmark(data);
+      setBenchmark(isValidBenchmark(data) ? data : null);
       setResponse(data.replay);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to run benchmark.");

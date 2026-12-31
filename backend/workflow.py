@@ -1196,15 +1196,50 @@ async def benchmark_cold_vs_replay(
     cold_req = request.model_copy(update={"run_mode": "cold"})
     cold_res = await run_multi_service_workflow(cold_req, client=client)
 
+    if cold_res.status == "error" or cold_res.result.get("mode") == "invalid_target":
+        return BenchmarkResponse(
+            query=request.query,
+            cold_total_ms=0.0,
+            cold_discovery_ms=0.0,
+            replay_total_ms=0.0,
+            time_saved_ms=0.0,
+            speedup_pct=0.0,
+            speedup_ratio=1.0,
+            search_calls_cold=0,
+            search_calls_replay=0,
+            summary=cold_res.summary,
+            cold=cold_res,
+            replay=cold_res,
+        )
+
     replay_req = request.model_copy(update={"run_mode": "replay"})
     replay_res = await run_multi_service_workflow(replay_req, client=client)
 
     cold_ms = cold_res.total_latency_ms
     cold_disc_ms = cold_res.replay_stats.discovery_ms if cold_res.replay_stats else 0.0
     replay_ms = replay_res.total_latency_ms
+    cold_search = cold_res.replay_stats.search_calls if cold_res.replay_stats else 0
+    replay_search = replay_res.replay_stats.search_calls if replay_res.replay_stats else 0
+
+    if cold_ms <= 0 or replay_ms <= 0 or cold_search == 0 or replay_res.status == "error":
+        return BenchmarkResponse(
+            query=request.query,
+            cold_total_ms=cold_ms,
+            cold_discovery_ms=round(cold_disc_ms, 2),
+            replay_total_ms=replay_ms,
+            time_saved_ms=0.0,
+            speedup_pct=0.0,
+            speedup_ratio=1.0,
+            search_calls_cold=cold_search,
+            search_calls_replay=replay_search,
+            summary="Benchmark skipped speedup calculation because one or both runs did not complete cleanly.",
+            cold=cold_res,
+            replay=replay_res,
+        )
+
     saved_ms = round(cold_ms - replay_ms, 2)
-    speedup_pct = round((saved_ms / cold_ms) * 100, 1) if cold_ms > 0 else 0.0
-    speedup_ratio = round(cold_ms / replay_ms, 2) if replay_ms > 0 else 1.0
+    speedup_pct = round((saved_ms / cold_ms) * 100, 1)
+    speedup_ratio = round(cold_ms / replay_ms, 2)
 
     if saved_ms >= 0:
         summary = (
@@ -1225,8 +1260,8 @@ async def benchmark_cold_vs_replay(
         time_saved_ms=saved_ms,
         speedup_pct=speedup_pct,
         speedup_ratio=speedup_ratio,
-        search_calls_cold=1,
-        search_calls_replay=0,
+        search_calls_cold=cold_search,
+        search_calls_replay=replay_search,
         summary=summary,
         cold=cold_res,
         replay=replay_res,

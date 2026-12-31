@@ -441,3 +441,32 @@ def test_benchmark_cold_vs_replay_proof() -> None:
     assert bench.cold.replay_stats is not None and bench.cold.replay_stats.run_mode == "cold"
     assert bench.replay.replay_stats is not None and bench.replay.replay_stats.run_mode == "replay"
     assert "search()" in bench.summary
+
+
+def test_benchmark_invalid_target_reports_zero_speedup() -> None:
+    clear_replay_cache()
+    called = {"count": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        called["count"] += 1
+        return _mcp_result({"routes": []})
+
+    mcp = ProduckMCPClient(
+        api_key="test-key-999999",
+        retry_base_delay=0.0,
+        transport=httpx.MockTransport(handler),
+    )
+    bench = asyncio.run(
+        benchmark_cold_vs_replay(
+            WorkflowRequest(query="Switch to 4 APIs and click Cold vs Replay"),
+            client=mcp,
+        )
+    )
+    assert called["count"] == 0
+    assert bench.cold.status == "error"
+    assert bench.cold_total_ms == 0.0
+    assert bench.replay_total_ms == 0.0
+    assert bench.speedup_pct == 0.0
+    assert bench.speedup_ratio == 1.0
+    assert bench.search_calls_cold == 0
+    assert "fastapi/fastapi" in bench.summary
